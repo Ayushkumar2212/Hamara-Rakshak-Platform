@@ -1,0 +1,47 @@
+import React, { useRef } from 'react';
+
+interface MagneticButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  strength?: number;
+  children: React.ReactNode;
+}
+
+export function MagneticButton({
+  strength = 0.16,
+  className = '',
+  children,
+  onMouseMove,
+  onMouseLeave,
+  ...rest
+}: MagneticButtonProps) {
+  const ref = useRef<HTMLButtonElement>(null);
+
+  const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const el = ref.current;
+    if (el && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      const rect = el.getBoundingClientRect();
+      const dx = (e.clientX - (rect.left + rect.width / 2)) * strength;
+      const dy = (e.clientY - (rect.top + rect.height / 2)) * strength;
+      el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    }
+    onMouseMove?.(e);
+  };
+
+  const handleLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (ref.current) {
+      ref.current.style.transform = '';
+    }
+    onMouseLeave?.(e);
+  };
+
+  return (
+    <button
+      ref={ref}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      className={className}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}

@@ -1,0 +1,246 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBloodGroup(val) {
+      return val in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'preferredLanguage', 'shakeEnabled', 'autoSpeak'])
+        && data.keys().hasOnly([
+          'uid', 'role', 'displayName', 'email', 'phone', 'bloodGroup', 'age',
+          'allergies', 'emergencyNote', 'preferredLanguage', 'shakeEnabled',
+          'autoSpeak', 'speechRate', 'updatedAt'
+        ])
+        && data.uid == userId
+        && (!('role' in data) || data.role in ['patient', 'caregiver'])
+        && data.displayName is string && data.displayName.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && (!('bloodGroup' in data) || (data.bloodGroup == '' || isValidBloodGroup(data.bloodGroup)))
+        && (!('age' in data) || (data.age is string && data.age.size() <= 12))
+        && (!('allergies' in data) || (data.allergies is string && data.allergies.size() <= 300))
+        && (!('emergencyNote' in data) || (data.emergencyNote is string && data.emergencyNote.size() <= 400))
+        && data.preferredLanguage in ['auto', 'en', 'hi', 'hinglish', 'bho', 'mai', 'mag', 'anp', 'bjk', 'sjp', 'sat', 'ur', 'bn', 'mr', 'te', 'ta', 'gu', 'kn', 'ml', 'or', 'pa', 'as', 'ne', 'ks', 'kok', 'mni', 'sd', 'doi', 'brx', 'sa', 'mizo', 'kha']
+        && data.shakeEnabled is bool
+        && data.autoSpeak is bool
+        && (!('speechRate' in data) || (data.speechRate is number && data.speechRate >= 0.5 && data.speechRate <= 2.0))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidVital(data, userId) {
+      return data.keys().hasAll(['ownerId', 'heartRate', 'spo2', 'systolic', 'diastolic', 'recordedAt'])
+        && data.keys().hasOnly(['ownerId', 'heartRate', 'spo2', 'systolic', 'diastolic', 'glucose', 'temperature', 'note', 'recordedAt'])
+        && data.ownerId == userId
+        && data.heartRate is number && data.heartRate >= 20 && data.heartRate <= 260
+        && data.spo2 is number && data.spo2 >= 40 && data.spo2 <= 100
+        && data.systolic is number && data.systolic >= 40 && data.systolic <= 300
+        && data.diastolic is number && data.diastolic >= 20 && data.diastolic <= 200
+        && (!('glucose' in data) || (data.glucose is number && data.glucose >= 0 && data.glucose <= 800))
+        && (!('temperature' in data) || (data.temperature is number && data.temperature >= 85 && data.temperature <= 115))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 240))
+        && data.recordedAt is string && data.recordedAt.size() <= 64;
+    }
+
+    function isValidContact(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'phone', 'isPrimary', 'shareLocationConsent'])
+        && data.keys().hasOnly(['ownerId', 'name', 'relation', 'phone', 'email', 'isPrimary', 'shareLocationConsent'])
+        && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('relation' in data) || (data.relation is string && data.relation.size() <= 60))
+        && data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 32
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && data.isPrimary is bool
+        && data.shareLocationConsent is bool;
+    }
+
+    function isValidFamilyMember(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'bloodGroup', 'locationSharingEnabled'])
+        && data.keys().hasOnly(['ownerId', 'name', 'relation', 'age', 'bloodGroup', 'conditions', 'emergencyPhone', 'locationSharingEnabled'])
+        && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('relation' in data) || (data.relation is string && data.relation.size() <= 60))
+        && (!('age' in data) || (data.age is string && data.age.size() <= 12))
+        && isValidBloodGroup(data.bloodGroup)
+        && (!('conditions' in data) || (data.conditions is string && data.conditions.size() <= 300))
+        && (!('emergencyPhone' in data) || (data.emergencyPhone is string && data.emergencyPhone.size() <= 32))
+        && data.locationSharingEnabled is bool;
+    }
+
+    function isValidDocument(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'category', 'fileName', 'uploadedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'category', 'fileName', 'mimeType', 'fileSizeBytes', 'aiSummary', 'uploadedAt'])
+        && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.category in ['prescription', 'lab-report', 'imaging', 'vaccine', 'discharge', 'medicine']
+        && data.fileName is string && data.fileName.size() <= 180
+        && (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 80))
+        && (!('fileSizeBytes' in data) || (data.fileSizeBytes is number && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 25000000))
+        && (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 1500))
+        && data.uploadedAt is string && data.uploadedAt.size() <= 64;
+    }
+
+    function isValidBooking(data, userId) {
+      return data.keys().hasAll(['ownerId', 'kind', 'targetName', 'status', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'kind', 'targetName', 'detail', 'preferredDate', 'slot', 'status', 'source', 'createdAt'])
+        && data.ownerId == userId
+        && data.kind in ['hospital', 'doctor', 'diagnostic', 'blood']
+        && data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 160
+        && (!('detail' in data) || (data.detail is string && data.detail.size() <= 400))
+        && (!('preferredDate' in data) || (data.preferredDate is string && data.preferredDate.size() <= 40))
+        && (!('slot' in data) || (data.slot is string && data.slot.size() <= 40))
+        && data.status in ['requested', 'draft', 'cancelled']
+        && (!('source' in data) || data.source in ['demo-directory', 'live-maps', 'voice-assistant'])
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidSOSEvent(data, userId) {
+      return data.keys().hasAll(['ownerId', 'triggerSource', 'status', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'triggerSource', 'latitude', 'longitude', 'accuracyMeters', 'status', 'contactsPrepared', 'note', 'createdAt'])
+        && data.ownerId == userId
+        && data.triggerSource in ['manual', 'shake', 'voice', 'test']
+        && (!('latitude' in data) || data.latitude == null || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90))
+        && (!('longitude' in data) || data.longitude == null || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180))
+        && (!('accuracyMeters' in data) || data.accuracyMeters == null || (data.accuracyMeters is number && data.accuracyMeters >= 0 && data.accuracyMeters <= 100000))
+        && data.status in ['triggered', 'cancelled', 'logged']
+        && (!('contactsPrepared' in data) || (data.contactsPrepared is number && data.contactsPrepared >= 0 && data.contactsPrepared <= 100))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidNotification(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'category', 'read', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'body', 'category', 'read', 'createdAt'])
+        && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && (!('body' in data) || (data.body is string && data.body.size() <= 500))
+        && data.category in ['sos', 'booking', 'locker', 'system', 'voice']
+        && data.read is bool
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidDonor(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'bloodGroup', 'available'])
+        && data.keys().hasOnly(['ownerId', 'name', 'bloodGroup', 'city', 'phone', 'available', 'lastDonated'])
+        && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidBloodGroup(data.bloodGroup)
+        && (!('city' in data) || (data.city is string && data.city.size() <= 100))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && data.available is bool
+        && (!('lastDonated' in data) || (data.lastDonated is string && data.lastDonated.size() <= 40));
+    }
+
+    // Strictly owner-isolated PII user profile
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId);
+      allow update: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && (!('role' in incoming()) || !('role' in existing()) || incoming().role == existing().role);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /vitals/{vitalId} {
+        allow get: if isValidId(userId) && isValidId(vitalId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(vitalId) && isOwner(userId) && isValidVital(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(vitalId) && isOwner(userId) && isValidVital(incoming(), userId)
+          && incoming().ownerId == existing().ownerId;
+        allow delete: if isValidId(userId) && isValidId(vitalId) && isOwner(userId);
+      }
+
+      match /contacts/{contactId} {
+        allow get: if isValidId(userId) && isValidId(contactId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(contactId) && isOwner(userId) && isValidContact(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(contactId) && isOwner(userId) && isValidContact(incoming(), userId)
+          && incoming().ownerId == existing().ownerId;
+        allow delete: if isValidId(userId) && isValidId(contactId) && isOwner(userId);
+      }
+
+      match /family/{memberId} {
+        allow get: if isValidId(userId) && isValidId(memberId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(memberId) && isOwner(userId) && isValidFamilyMember(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(memberId) && isOwner(userId) && isValidFamilyMember(incoming(), userId)
+          && incoming().ownerId == existing().ownerId;
+        allow delete: if isValidId(userId) && isValidId(memberId) && isOwner(userId);
+      }
+
+      match /documents/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId) && isValidDocument(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(docId) && isOwner(userId) && isValidDocument(incoming(), userId)
+          && incoming().ownerId == existing().ownerId;
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+      }
+
+      match /bookings/{bookingId} {
+        allow get: if isValidId(userId) && isValidId(bookingId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(bookingId) && isOwner(userId) && isValidBooking(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(bookingId) && isOwner(userId) && isValidBooking(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'preferredDate', 'slot', 'detail']);
+        allow delete: if isValidId(userId) && isValidId(bookingId) && isOwner(userId);
+      }
+
+      match /sosEvents/{eventId} {
+        allow get: if isValidId(userId) && isValidId(eventId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(eventId) && isOwner(userId) && isValidSOSEvent(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(eventId) && isOwner(userId) && isValidSOSEvent(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && existing().status != 'cancelled'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note']);
+        allow delete: if isValidId(userId) && isValidId(eventId) && isOwner(userId);
+      }
+
+      match /notifications/{notifId} {
+        allow get: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(notifId) && isOwner(userId) && isValidNotification(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(notifId) && isOwner(userId) && isValidNotification(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
+      }
+
+      match /donorProfile/{donorId} {
+        allow get: if isValidId(userId) && isValidId(donorId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(donorId) && isOwner(userId) && isValidDonor(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(donorId) && isOwner(userId) && isValidDonor(incoming(), userId)
+          && incoming().ownerId == existing().ownerId;
+        allow delete: if isValidId(userId) && isValidId(donorId) && isOwner(userId);
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Hamara Rakshak AI",
+  "description": "AI healthcare platform with Emergency SOS, multilingual AI Doctor, medical document scanning, hospital and blood bank finder, Digital Health Locker, and universal voice control.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

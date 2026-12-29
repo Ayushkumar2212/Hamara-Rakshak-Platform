@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's private health profile and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["patient", "caregiver", "demo", "admin"] },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "bloodGroup": { "type": "string", "enum": ["", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] },
+        "age": { "type": "string", "maxLength": 12 },
+        "allergies": { "type": "string", "maxLength": 300 },
+        "emergencyNote": { "type": "string", "maxLength": 400 },
+        "preferredLanguage": { "type": "string", "enum": ["auto", "en", "hi", "hinglish", "bho", "mai", "mag", "anp", "bjk", "sjp", "sat", "ur", "bn", "mr", "te", "ta", "gu", "kn", "ml", "or", "pa", "as", "ne", "ks", "kok", "mni", "sd", "doi", "brx", "sa", "mizo", "kha"] },
+        "shakeEnabled": { "type": "boolean" },
+        "autoSpeak": { "type": "boolean" },
+        "speechRate": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "preferredLanguage", "shakeEnabled", "autoSpeak"]
+    },
+    "VitalEntry": {
+      "title": "VitalEntry",
+      "description": "User-recorded health vitals snapshot.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "heartRate": { "type": "number" },
+        "spo2": { "type": "number" },
+        "systolic": { "type": "number" },
+        "diastolic": { "type": "number" },
+        "glucose": { "type": "number" },
+        "temperature": { "type": "number" },
+        "note": { "type": "string", "maxLength": 240 },
+        "recordedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "heartRate", "spo2", "systolic", "diastolic", "recordedAt"]
+    },
+    "EmergencyContact": {
+      "title": "EmergencyContact",
+      "description": "Trusted emergency contact stored privately for the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "relation": { "type": "string", "maxLength": 60 },
+        "phone": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "isPrimary": { "type": "boolean" },
+        "shareLocationConsent": { "type": "boolean" }
+      },
+      "required": ["ownerId", "name", "phone", "isPrimary", "shareLocationConsent"]
+    },
+    "FamilyMember": {
+      "title": "FamilyMember",
+      "description": "Family protection profile with consent-based location sharing.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "relation": { "type": "string", "maxLength": 60 },
+        "age": { "type": "string", "maxLength": 12 },
+        "bloodGroup": { "type": "string", "enum": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] },
+        "conditions": { "type": "string", "maxLength": 300 },
+        "emergencyPhone": { "type": "string", "maxLength": 32 },
+        "locationSharingEnabled": { "type": "boolean" }
+      },
+      "required": ["ownerId", "name", "bloodGroup", "locationSharingEnabled"]
+    },
+    "HealthDocument": {
+      "title": "HealthDocument",
+      "description": "Digital Health Locker metadata entry (no large binary blobs).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["prescription", "lab-report", "imaging", "vaccine", "discharge", "medicine"] },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "fileSizeBytes": { "type": "number" },
+        "aiSummary": { "type": "string", "maxLength": 1500 },
+        "uploadedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "title", "category", "fileName", "uploadedAt"]
+    },
+    "BookingRequest": {
+      "title": "BookingRequest",
+      "description": "User booking or reservation request log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["hospital", "doctor", "diagnostic", "blood"] },
+        "targetName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "detail": { "type": "string", "maxLength": 400 },
+        "preferredDate": { "type": "string", "maxLength": 40 },
+        "slot": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["requested", "draft", "cancelled"] },
+        "source": { "type": "string", "enum": ["demo-directory", "live-maps", "voice-assistant"] },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "kind", "targetName", "status", "createdAt"]
+    },
+    "SOSEvent": {
+      "title": "SOSEvent",
+      "description": "Emergency SOS trigger and cancellation history record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "triggerSource": { "type": "string", "enum": ["manual", "shake", "voice", "test"] },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "status": { "type": "string", "enum": ["triggered", "cancelled", "logged"] },
+        "contactsPrepared": { "type": "number" },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "triggerSource", "status", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app notification record scoped to the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "body": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "enum": ["sos", "booking", "locker", "system", "voice"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "title", "category", "read", "createdAt"]
+    },
+    "DonorRegistration": {
+      "title": "DonorRegistration",
+      "description": "User's private blood donor availability registration.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "bloodGroup": { "type": "string", "enum": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] },
+        "city": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "available": { "type": "boolean" },
+        "lastDonated": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "name", "bloodGroup", "available"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user health profile and preferences."
+    },
+    "/users/{userId}/vitals/{vitalId}": {
+      "schema": { "$ref": "#/entities/VitalEntry" },
+      "description": "User vitals history."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/EmergencyContact" },
+      "description": "Trusted emergency contacts."
+    },
+    "/users/{userId}/family/{memberId}": {
+      "schema": { "$ref": "#/entities/FamilyMember" },
+      "description": "Family protection profiles."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/HealthDocument" },
+      "description": "Digital Health Locker metadata entries."
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BookingRequest" },
+      "description": "User booking and reservation requests."
+    },
+    "/users/{userId}/sosEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/SOSEvent" },
+      "description": "Emergency SOS trigger and cancellation log."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User notification feed."
+    },
+    "/users/{userId}/donorProfile/{donorId}": {
+      "schema": { "$ref": "#/entities/DonorRegistration" },
+      "description": "User blood donor registration."
+    }
+  }
+}
